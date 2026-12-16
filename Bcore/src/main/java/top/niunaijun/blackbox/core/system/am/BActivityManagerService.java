@@ -158,6 +158,16 @@ public class BActivityManagerService extends IBActivityManagerService.Stub imple
     }
 
     @Override
+    public String getProcessStatsJson() throws RemoteException {
+        return BProcessManagerService.get().getProcessStatsJson();
+    }
+
+    @Override
+    public int trimIdleProcesses(long minIdleMs) throws RemoteException {
+        return BProcessManagerService.get().trimIdleProcesses(minIdleMs);
+    }
+
+    @Override
     public RunningAppProcessInfo getRunningAppProcesses(String callerPackage, int userId) throws RemoteException {
         ActivityManager manager = (ActivityManager)
                 BlackBoxCore.getContext().getSystemService(Context.ACTIVITY_SERVICE);

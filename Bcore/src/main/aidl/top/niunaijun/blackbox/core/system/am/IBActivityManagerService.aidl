@@ -47,6 +47,8 @@ interface IBActivityManagerService {
     void onFinishActivity(IBinder token);
 
     RunningAppProcessInfo getRunningAppProcesses(String callerPackage, int userId);
+    String getProcessStatsJson();
+    int trimIdleProcesses(long minIdleMs);
     RunningServiceInfo getRunningServices(String callerPackage, int userId);
 
     void scheduleBroadcastReceiver(in Intent intent, in PendingResultData pendingResultData, int userId);

@@ -384,6 +384,26 @@ public class BActivityManager extends BlackManager<IBActivityManagerService> {
         return null;
     }
 
+    /** JSON snapshot of running virtual processes and slot usage, or null if the engine is unavailable. */
+    public String getProcessStatsJson() {
+        try {
+            return getService().getProcessStatsJson();
+        } catch (Throwable e) {
+            Slog.w(TAG, "getProcessStatsJson failed: " + e.getMessage());
+            return null;
+        }
+    }
+
+    /** Stops cached processes unused for at least minIdleMs. Returns how many were stopped. */
+    public int trimIdleProcesses(long minIdleMs) {
+        try {
+            return getService().trimIdleProcesses(minIdleMs);
+        } catch (Throwable e) {
+            Slog.w(TAG, "trimIdleProcesses failed: " + e.getMessage());
+            return 0;
+        }
+    }
+
     public RunningServiceInfo getRunningServices(String callerPackage, int userId) throws RemoteException {
         try {
             return getService().getRunningServices(callerPackage, userId);

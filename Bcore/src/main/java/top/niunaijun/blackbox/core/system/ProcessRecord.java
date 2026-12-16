@@ -5,6 +5,7 @@ import android.os.Binder;
 import android.os.ConditionVariable;
 import android.os.IInterface;
 import android.os.Process;
+import android.os.SystemClock;
 
 import java.util.Arrays;
 
@@ -25,6 +26,16 @@ public class ProcessRecord extends Binder {
     public int userId;
 
     public ConditionVariable initLock = new ConditionVariable();
+
+    /** Monotonic time (ms) of the last start/launch request that targeted this process. */
+    public volatile long lastActiveMs = SystemClock.elapsedRealtime();
+
+    /** Set once the process has been cleaned up, so late death callbacks are ignored. */
+    public volatile boolean dead = false;
+
+    public void touch() {
+        lastActiveMs = SystemClock.elapsedRealtime();
+    }
 
     public ProcessRecord(ApplicationInfo info, String processName) {
         this.info = info;

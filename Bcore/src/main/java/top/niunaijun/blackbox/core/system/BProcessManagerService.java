@@ -8,6 +8,7 @@ import android.os.Bundle;
 import android.os.IBinder;
 import android.os.Process;
 import android.os.RemoteException;
+import android.os.SystemClock;
 import android.util.Log;
 
 import java.io.File;
@@ -18,6 +19,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 import top.niunaijun.blackbox.BlackBoxCore;
 import top.niunaijun.blackbox.core.IBActivityThread;
@@ -65,14 +69,22 @@ public class BProcessManagerService implements ISystemService {
                         app.initLock.block();
                     }
                     if (app.bActivityThread != null) {
+                        app.touch();
                         return app;
                     }
                 }
                 bpid = getUsingBPidL();
+                if (bpid == -1) {
+                    // All slots are taken. Stop the least recently used process that the
+                    // system itself already treats as cached; never touch visible or
+                    // service-hosting processes.
+                    bpid = reclaimIdleSlotL();
+                }
                 Slog.d(TAG, "init bUid = " + buid + ", bPid = " + bpid);
             }
             if (bpid == -1) {
-                throw new RuntimeException("No processes available");
+                Slog.w(TAG, "No free process slot and nothing idle to stop; refusing to start " + processName);
+                return null;
             }
             app = new ProcessRecord(info, processName);
             app.uid = Process.myUid();
@@ -114,6 +126,119 @@ public class BProcessManagerService implements ISystemService {
             return i;
         }
         return -1;
+    }
+
+    /** Minimum time a cached process must have been unused before it may be stopped. */
+    private static final long MIN_IDLE_MS = 30_000L;
+
+    private Map<Integer, Integer> importanceByPid() {
+        Map<Integer, Integer> result = new HashMap<>();
+        try {
+            ActivityManager manager = (ActivityManager) BlackBoxCore.getContext().getSystemService(Context.ACTIVITY_SERVICE);
+            List<ActivityManager.RunningAppProcessInfo> infos = manager.getRunningAppProcesses();
+            if (infos != null) {
+                for (ActivityManager.RunningAppProcessInfo info : infos) {
+                    result.put(info.pid, info.importance);
+                }
+            }
+        } catch (Throwable e) {
+            Slog.w(TAG, "importanceByPid failed: " + e.getMessage());
+        }
+        return result;
+    }
+
+    private List<IdleProcessPolicy.Candidate> collectCandidatesL() {
+        Map<Integer, Integer> importance = importanceByPid();
+        List<IdleProcessPolicy.Candidate> list = new ArrayList<>();
+        synchronized (mPidsSelfLocked) {
+            for (ProcessRecord r : mPidsSelfLocked) {
+                Integer imp = importance.get(r.pid);
+                if (imp == null) continue; // unknown state: never treat as idle
+                list.add(new IdleProcessPolicy.Candidate(r.pid, r.bpid, imp, r.lastActiveMs));
+            }
+        }
+        return list;
+    }
+
+    /** Stops one idle (cached, unused) process and returns its freed slot, or -1. */
+    private int reclaimIdleSlotL() {
+        IdleProcessPolicy.Candidate victim = IdleProcessPolicy.pickVictim(
+                collectCandidatesL(), SystemClock.elapsedRealtime(), MIN_IDLE_MS);
+        if (victim == null) {
+            return -1;
+        }
+        ProcessRecord record = findProcessByPid(victim.pid);
+        if (record == null) {
+            return -1;
+        }
+        Slog.i(TAG, "Slots exhausted; stopping idle process " + record.processName
+                + " (user " + record.userId + ", bpid " + record.bpid + ")");
+        record.kill();
+        onProcessDie(record);
+        for (int i = 0; i < 30; i++) {
+            int free = getUsingBPidL();
+            if (free != -1) {
+                return free;
+            }
+            try {
+                Thread.sleep(100);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * Stops every process that the system reports as cached and that has been unused for at
+     * least {@code minIdleMs}. Foreground, visible and service-hosting processes are untouched.
+     *
+     * @return number of processes stopped
+     */
+    public int trimIdleProcesses(long minIdleMs) {
+        int stopped = 0;
+        synchronized (mProcessLock) {
+            long now = SystemClock.elapsedRealtime();
+            for (IdleProcessPolicy.Candidate c : collectCandidatesL()) {
+                if (!IdleProcessPolicy.isEvictable(c, now, Math.max(0, minIdleMs))) continue;
+                ProcessRecord record = findProcessByPid(c.pid);
+                if (record == null) continue;
+                record.kill();
+                onProcessDie(record);
+                stopped++;
+            }
+        }
+        return stopped;
+    }
+
+    /** JSON snapshot used by the UI: slot usage and one entry per running virtual process. */
+    public String getProcessStatsJson() {
+        JSONObject root = new JSONObject();
+        try {
+            Map<Integer, Integer> importance = importanceByPid();
+            JSONArray arr = new JSONArray();
+            long now = SystemClock.elapsedRealtime();
+            synchronized (mPidsSelfLocked) {
+                for (ProcessRecord r : mPidsSelfLocked) {
+                    JSONObject o = new JSONObject();
+                    o.put("userId", r.userId);
+                    o.put("package", r.getPackageName());
+                    o.put("process", r.processName);
+                    o.put("pid", r.pid);
+                    o.put("bpid", r.bpid);
+                    Integer imp = importance.get(r.pid);
+                    o.put("importance", imp == null ? -1 : imp);
+                    o.put("idleMs", Math.max(0, now - r.lastActiveMs));
+                    arr.put(o);
+                }
+            }
+            root.put("slotsTotal", ProxyManifest.FREE_COUNT);
+            root.put("processes", arr);
+        } catch (Throwable e) {
+            Slog.w(TAG, "getProcessStatsJson failed: " + e.getMessage());
+        }
+        return root.toString();
     }
 
     public void restartAppProcess(String packageName, String processName, int userId) {
@@ -191,10 +316,18 @@ public class BProcessManagerService implements ISystemService {
 
     public void onProcessDie(ProcessRecord record) {
         synchronized (mProcessLock) {
+            if (record.dead) {
+                return;
+            }
+            record.dead = true;
             record.kill();
             Map<String, ProcessRecord> process = mProcessMap.get(record.buid);
             if (process != null) {
-                process.remove(record.processName);
+                // Only remove our own record: a replacement for the same process name may
+                // already have been registered in another slot.
+                if (process.get(record.processName) == record) {
+                    process.remove(record.processName);
+                }
                 if (process.isEmpty()) {
                     mProcessMap.remove(record.buid);
                 }
