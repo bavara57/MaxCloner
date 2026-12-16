@@ -14,10 +14,6 @@
 
 
         <SwitchPreferenceCompat
-                app:key="root_hide"
-                app:title="@string/hide_root" />
-
-        <SwitchPreferenceCompat
                 app:key="daemon_enable"
                 app:title="@string/daemon_enable" />
 

@@ -5,10 +5,6 @@ import java.io.File;
 
 public abstract class ClientConfiguration {
 
-    public boolean isHideRoot() {
-        return false;
-    }
-
 
 
     public abstract String getHostPackageName();
@@ -37,7 +33,4 @@ public abstract class ClientConfiguration {
 
 
 
-    public String getLogSenderChatId() {
-        return null;
-    }
 }
