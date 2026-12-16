@@ -21,3 +21,7 @@ fun toast(msg: String){
 fun toast(@StringRes msgID:Int){
     toast(getString(msgID))
 }
+
+fun Context.toast(@StringRes msgID: Int) {
+    toast(getString(msgID))
+}

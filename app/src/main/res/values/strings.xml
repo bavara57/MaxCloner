@@ -67,4 +67,35 @@
     <string name="disable_gms">Disable Service</string>
     <string name="disable_gms_hint">Clear the current Google service environment? Google service data will be cleared.</string>
     <string name="no_gms">Currently, there is no Google service environment on mobile phones.</string>
+
+    <string name="space_manager">Space manager</string>
+    <string name="space_search_hint">Search space, group or app</string>
+    <string name="space_empty">No spaces found</string>
+    <string name="space_more">More</string>
+    <string name="space_open">Open</string>
+    <string name="space_rename">Rename</string>
+    <string name="space_set_group">Set group</string>
+    <string name="space_stop_all">Stop all apps</string>
+    <string name="space_delete">Delete space</string>
+    <string name="space_trim_idle">Stop idle processes</string>
+    <string name="space_group_none">Ungrouped</string>
+    <string name="space_group_title">Group name</string>
+    <string name="space_group_hint">Leave empty to remove from the group</string>
+    <string name="space_delete_confirm">Delete "%1$s"? This removes %2$d clone app(s) and ALL of their data in this space. This cannot be undone.</string>
+    <string name="space_deleted">Space deleted</string>
+    <string name="space_stopped">Stopped %1$d app(s)</string>
+    <string name="space_trimmed">Stopped %1$d idle process(es)</string>
+    <string name="space_trim_none">No idle process to stop</string>
+    <string name="space_detail">%1$d app(s) · %2$s · %3$d process(es) · %4$s RAM</string>
+    <string name="stat_spaces">Spaces</string>
+    <string name="stat_apps">Clone apps</string>
+    <string name="stat_processes">Processes</string>
+    <string name="stat_ram">RAM</string>
+    <string name="stat_storage">Clone data</string>
+    <string name="stat_free">Free</string>
+    <string name="diag_export">Export problem log</string>
+    <string name="diag_collecting">Collecting log…</string>
+    <string name="diag_saved">Log saved</string>
+    <string name="diag_failed">Could not save the log</string>
+    <string name="new_space">New space</string>
 </resources>

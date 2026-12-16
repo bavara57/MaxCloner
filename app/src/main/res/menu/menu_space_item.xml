@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/space_open" android:title="@string/space_open" />
+    <item android:id="@+id/space_rename" android:title="@string/space_rename" />
+    <item android:id="@+id/space_group" android:title="@string/space_set_group" />
+    <item android:id="@+id/space_stop" android:title="@string/space_stop_all" />
+    <item android:id="@+id/space_delete" android:title="@string/space_delete" />
+</menu>

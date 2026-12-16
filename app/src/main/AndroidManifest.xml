@@ -37,6 +37,7 @@
             </intent-filter>
         </activity>
         <activity android:name=".view.list.ListActivity" />
+        <activity android:name=".view.space.SpaceManagerActivity" />
 
         <activity
             android:name=".view.main.ShortcutActivity"

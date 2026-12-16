@@ -14,7 +14,12 @@
             app:showAsAction="never" />
 
     <item
-            android:id="@+id/main_tg"
-            android:title="@string/tg_group"
+            android:id="@+id/main_spaces"
+            android:title="@string/space_manager"
+            app:showAsAction="never" />
+
+    <item
+            android:id="@+id/main_export_log"
+            android:title="@string/diag_export"
             app:showAsAction="never" />
 </menu>

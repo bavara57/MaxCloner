@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/space_trim_idle"
+        android:title="@string/space_trim_idle"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/space_export_log"
+        android:title="@string/diag_export"
+        app:showAsAction="never" />
+</menu>

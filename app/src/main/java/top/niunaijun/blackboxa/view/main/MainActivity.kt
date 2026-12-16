@@ -18,12 +18,15 @@ import top.niunaijun.blackboxa.R
 import top.niunaijun.blackboxa.app.App
 import top.niunaijun.blackboxa.app.AppManager
 import top.niunaijun.blackboxa.databinding.ActivityMainBinding
+import top.niunaijun.blackboxa.util.DiagnosticsUi
 import top.niunaijun.blackboxa.util.Resolution
+import top.niunaijun.blackboxa.util.SpaceFilter
 import top.niunaijun.blackboxa.util.inflate
 import top.niunaijun.blackboxa.view.apps.AppsFragment
 import top.niunaijun.blackboxa.view.base.LoadingActivity
 import top.niunaijun.blackboxa.view.list.ListActivity
 import top.niunaijun.blackboxa.view.setting.SettingActivity
+import top.niunaijun.blackboxa.view.space.SpaceManagerActivity
 
 class MainActivity : LoadingActivity() {
 
@@ -34,6 +37,21 @@ class MainActivity : LoadingActivity() {
     private val fragmentList = mutableListOf<AppsFragment>()
 
     private var currentUser = 0
+
+    private val diagnostics = DiagnosticsUi(this)
+
+    private val spaceResult =
+            registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+                try {
+                    val data = r.data
+                    val openId = data?.getIntExtra("openUserId", -1) ?: -1
+                    if (r.resultCode == RESULT_OK && data != null) {
+                        refreshSpaces(if (openId >= 0) openId else null)
+                    }
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error handling space manager result: ${e.message}")
+                }
+            }
 
     companion object {
         private const val TAG = "MainActivity"
@@ -280,11 +298,12 @@ class MainActivity : LoadingActivity() {
 
     private fun initViewPager() {
         try {
-            val userList = BlackBoxCore.get().users
-            userList.forEach { fragmentList.add(AppsFragment.newInstance(it.id)) }
+            val ids = BlackBoxCore.get().users.map { it.id }.sorted()
+            ids.forEach { fragmentList.add(AppsFragment.newInstance(it)) }
 
-            currentUser = userList.firstOrNull()?.id ?: 0
-            fragmentList.add(AppsFragment.newInstance(userList.size))
+            currentUser = ids.firstOrNull() ?: 0
+            // The last page is always an empty space that becomes real once an app is cloned into it.
+            fragmentList.add(AppsFragment.newInstance(SpaceFilter.nextSpaceId(ids)))
 
             mViewPagerAdapter = ViewPagerAdapter(this)
             mViewPagerAdapter.replaceData(fragmentList)
@@ -313,7 +332,7 @@ class MainActivity : LoadingActivity() {
         try {
             viewBinding.fab.setOnClickListener {
                 try {
-                    val userId = viewBinding.viewPager.currentItem
+                    val userId = fragmentList[viewBinding.viewPager.currentItem].userID
                     val intent = Intent(this, ListActivity::class.java)
                     intent.putExtra("userID", userId)
                     apkPathResult.launch(intent)
@@ -341,18 +360,35 @@ class MainActivity : LoadingActivity() {
     }
 
     fun scanUser() {
+        refreshSpaces()
+    }
+
+    /**
+     * Rebuilds the page list from the engine's real space ids (which need not be contiguous:
+     * spaces can now be deleted from anywhere). Existing fragments are kept by id.
+     */
+    private fun refreshSpaces(selectUserId: Int? = null) {
         try {
-            val userList = BlackBoxCore.get().users
-
-            if (fragmentList.size == userList.size) {
-                fragmentList.add(AppsFragment.newInstance(fragmentList.size))
-            } else if (fragmentList.size > userList.size + 1) {
-                fragmentList.removeLast()
+            val ids = BlackBoxCore.get().users.map { it.id }.sorted()
+            val wanted = ids + SpaceFilter.nextSpaceId(ids)
+            if (fragmentList.map { it.userID } != wanted) {
+                val byId = fragmentList.associateBy { it.userID }
+                val rebuilt = wanted.map { byId[it] ?: AppsFragment.newInstance(it) }
+                fragmentList.clear()
+                fragmentList.addAll(rebuilt)
+                mViewPagerAdapter.notifyDataSetChanged()
             }
-
-            mViewPagerAdapter.notifyDataSetChanged()
+            if (selectUserId != null) {
+                val index = wanted.indexOf(selectUserId)
+                if (index >= 0) viewBinding.viewPager.setCurrentItem(index, false)
+            }
+            val pos = viewBinding.viewPager.currentItem
+            if (pos in fragmentList.indices) {
+                currentUser = fragmentList[pos].userID
+                updateUserRemark(currentUser)
+            }
         } catch (e: Exception) {
-            Log.e(TAG, "Error in scanUser: ${e.message}")
+            Log.e(TAG, "Error in refreshSpaces: ${e.message}")
         }
     }
 
@@ -379,7 +415,7 @@ class MainActivity : LoadingActivity() {
                             val userId = data.getIntExtra("userID", 0)
                             val source = data.getStringExtra("source")
                             if (source != null) {
-                                fragmentList[userId].installApk(source)
+                                fragmentList.firstOrNull { f -> f.userID == userId }?.installApk(source)
                             }
                         }
                     }
@@ -405,16 +441,18 @@ class MainActivity : LoadingActivity() {
                     val intent =
                             Intent(
                                     Intent.ACTION_VIEW,
-                                    Uri.parse("https://github.com/ALEX5402/NewBlackbox")
+                                    Uri.parse("https://github.com/ashiquesheriefofficial-max/MaxCloner")
                             )
                     startActivity(intent)
                 }
                 R.id.main_setting -> {
                     SettingActivity.start(this)
                 }
-                R.id.main_tg -> {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/newblackboxa"))
-                    startActivity(intent)
+                R.id.main_spaces -> {
+                    spaceResult.launch(SpaceManagerActivity.intent(this))
+                }
+                R.id.main_export_log -> {
+                    diagnostics.export()
                 }
             }
 

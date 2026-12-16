@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="space_manager">จัดการ Space</string>
+    <string name="space_search_hint">ค้นหา Space กลุ่ม หรือแอป</string>
+    <string name="space_empty">ไม่พบ Space</string>
+    <string name="space_more">เพิ่มเติม</string>
+    <string name="space_open">เปิด</string>
+    <string name="space_rename">เปลี่ยนชื่อ</string>
+    <string name="space_set_group">ตั้งกลุ่ม</string>
+    <string name="space_stop_all">หยุดทุกแอป</string>
+    <string name="space_delete">ลบ Space</string>
+    <string name="space_trim_idle">หยุดโปรเซสที่ไม่ได้ใช้งาน</string>
+    <string name="space_group_none">ไม่มีกลุ่ม</string>
+    <string name="space_group_title">ชื่อกลุ่ม</string>
+    <string name="space_group_hint">เว้นว่างเพื่อนำออกจากกลุ่ม</string>
+    <string name="space_delete_confirm">ลบ "%1$s" หรือไม่? จะลบแอปโคลน %2$d รายการและข้อมูลทั้งหมดใน Space นี้ และกู้คืนไม่ได้</string>
+    <string name="space_deleted">ลบ Space แล้ว</string>
+    <string name="space_stopped">หยุดแล้ว %1$d แอป</string>
+    <string name="space_trimmed">หยุดโปรเซสที่ไม่ได้ใช้งานแล้ว %1$d รายการ</string>
+    <string name="space_trim_none">ไม่มีโปรเซสที่ไม่ได้ใช้งานให้หยุด</string>
+    <string name="space_detail">%1$d แอป · %2$s · %3$d โปรเซส · RAM %4$s</string>
+    <string name="stat_spaces">Space</string>
+    <string name="stat_apps">แอปโคลน</string>
+    <string name="stat_processes">โปรเซส</string>
+    <string name="stat_ram">RAM</string>
+    <string name="stat_storage">ข้อมูลโคลน</string>
+    <string name="stat_free">พื้นที่ว่าง</string>
+    <string name="diag_export">ส่งออกบันทึกปัญหา</string>
+    <string name="diag_collecting">กำลังรวบรวมบันทึก…</string>
+    <string name="diag_saved">บันทึกไฟล์แล้ว</string>
+    <string name="diag_failed">บันทึกไฟล์ไม่สำเร็จ</string>
+    <string name="new_space">Space ใหม่</string>
+</resources>

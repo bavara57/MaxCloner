@@ -24,4 +24,10 @@ class ViewPagerAdapter(appCompatActivity: AppCompatActivity) : FragmentStateAdap
         return fragmentList[position]
     }
 
+    // Stable ids keyed by space id, so deleting or inserting a space in the middle never
+    // makes the pager show another space's fragment.
+    override fun getItemId(position: Int): Long = fragmentList[position].userID.toLong()
+
+    override fun containsItem(itemId: Long): Boolean = fragmentList.any { it.userID.toLong() == itemId }
+
 }
