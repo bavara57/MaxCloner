@@ -236,7 +236,6 @@ public class BlackBoxCore extends ClientConfiguration {
                     ServiceManager.JOB_MANAGER,
 
                     ServiceManager.ACCOUNT_MANAGER,
-                    ServiceManager.LOCATION_MANAGER,
                     ServiceManager.NOTIFICATION_MANAGER
                 };
                 
@@ -267,7 +266,6 @@ public class BlackBoxCore extends ClientConfiguration {
                 ServiceManager.JOB_MANAGER,
 
                 ServiceManager.ACCOUNT_MANAGER,
-                ServiceManager.LOCATION_MANAGER,
                 ServiceManager.NOTIFICATION_MANAGER
             };
             
@@ -300,7 +298,6 @@ public class BlackBoxCore extends ClientConfiguration {
                     ServiceManager.JOB_MANAGER,
 
                     ServiceManager.ACCOUNT_MANAGER,
-                    ServiceManager.LOCATION_MANAGER,
                     ServiceManager.NOTIFICATION_MANAGER
                 };
                 

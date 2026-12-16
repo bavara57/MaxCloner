@@ -80,11 +80,6 @@ void nativeHook(JNIEnv *env) {
     DexFileHook::init(env);
 }
 
-void hideXposed(JNIEnv *env, jclass clazz) {
-    ALOGD("set hideXposed");
-    VMClassLoaderHook::hideXposed();
-}
-
 void init(JNIEnv *env, jobject clazz, jint api_level) {
     ALOGD("NativeCore init.");
     VMEnv.api_level = api_level;
@@ -134,7 +129,6 @@ bool disableResourceLoading(JNIEnv *env, jclass clazz) {
 static JNINativeMethod gMethods[] = {
         {"disableHiddenApi", "()Z",                               (void *) disableHiddenApi},
         {"disableResourceLoading", "()Z",                         (void *) disableResourceLoading},
-        {"hideXposed", "()V",                                     (void *) hideXposed},
         {"addIORule",  "(Ljava/lang/String;Ljava/lang/String;)V", (void *) addIORule},
         {"enableIO",   "()V",                                     (void *) enableIO},
         {"init",       "(I)V",                                    (void *) init},
