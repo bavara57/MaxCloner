@@ -36,7 +36,6 @@ Google Play in-app billing keep working inside the sandbox. Leave it.
 |---|---|
 | `app/build.gradle` | `applicationId` → `com.maxcloner.app`; APK output name → `MaxCloner_*.apk` |
 | `app/src/main/res/values/strings.xml` | `app_name` → MaxCloner |
-| `Bcore/src/main/cpp/Utils/AntiDetection.cpp` | added `/data/data/com.maxcloner.app` to the hidden-paths list |
 | `gradle.properties` | Gradle JVM heap 2048m → 4096m |
 
 ### Split APK (App Bundle) support
@@ -67,14 +66,6 @@ the `splits/` directory, so no migration of existing installs is needed.
 
 **The fix applies at install time.** Clones created before this change stay broken;
 they must be deleted and re-cloned.
-
-### Why AntiDetection.cpp had to change
-
-That file holds a blocklist of filesystem paths hidden from apps running inside the
-sandbox, so they cannot detect that they are being virtualised. It hardcoded the
-*upstream* host package's data directory. Renaming the app without adding the new
-data directory would leave `/data/data/com.maxcloner.app` visible to every cloned
-app, making MaxCloner trivially detectable.
 
 ### What must NOT be renamed
 
@@ -156,3 +147,17 @@ affect commercial cloners equally:
 - `targetSdkVersion` is deliberately pinned to 28 to keep hidden-API access working.
   Raising it will break the engine. It also means this cannot be published on Google
   Play, which requires a recent target SDK. Sideload only.
+
+
+## Space manager, idle-process handling and removals (branch `dev/space-manager`)
+
+See `docs/CHANGES_TH.md` for the full list. In short:
+
+- **Removed** (not just disabled): fake location / joystick, `AntiDetection.cpp`, `VirtualSpoof.cpp`
+  (system-property spoofing), `AntiVirtualDetectProxy` and the skipping of "anti-detect" content
+  providers, Xposed class hiding, the Hide Root switch, and the dormant third-party log uploader
+  (`LogSender` / `BlackBoxCore.sendLogs`).
+- **Added**: a space manager (`view/space/`) with search, groups, rename, delete and a dashboard;
+  `IdleProcessPolicy` + `BProcessManagerService.trimIdleProcesses()` for safe reclaiming of the 50
+  process slots; a local, redacted problem-log export (`util/DiagnosticsExporter.kt`).
+- **Fixed**: the pager assumed space ids were contiguous; it is now keyed by real ids.

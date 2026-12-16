@@ -29,6 +29,16 @@ to tap **More details → Install anyway**.
 3. For apps needing Google sign-in: **⋮ → Setting → Others → GMS Manager**, then
    install Google services into that space.
 
+## Space manager and diagnostics
+
+- **⋮ → Space manager**: totals (spaces, clone apps, running processes of 50 slots, RAM,
+  clone storage, free storage), search, groups, rename, stop and delete spaces.
+- **Idle processes**: when all 50 process slots are taken, the least recently used process that
+  Android already treats as *cached* is stopped to make room. Visible, foreground and
+  service-hosting processes are never touched. **Stop idle processes** does the same on demand.
+- **⋮ → Export problem log**: writes a text report (device, resource usage, recent log) to a file
+  you choose. Passwords, tokens, cookies and e-mail addresses are masked. Nothing is uploaded.
+
 ## Credits
 
 MaxCloner is a fork of [ALEX5402/NewBlackbox](https://github.com/ALEX5402/NewBlackbox),

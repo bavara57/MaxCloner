@@ -28,3 +28,6 @@ keystore.properties
 *.jks
 *.keystore
 KEYSTORE-PASSWORD.txt
+
+# deliverables are produced locally
+/dist/
