@@ -1,0 +1,42 @@
+name: Build unsigned release + run backup-core tests
+
+# Builds an UNSIGNED release APK (no key, no secrets). Download the artifact and sign it on your own
+# computer with tools/sign-apk.sh -- the production key is never uploaded to GitHub.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "feature/backup-migration" ]
+    paths: [ "backup-core/**", "app/**", "Bcore/**", "tools/**", ".github/workflows/build-unsigned.yml" ]
+
+jobs:
+  test-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: backup-core unit tests (pure JVM)
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :backup-core:test --no-daemon
+      - name: Secret scan (tracked files)
+        run: tools/check-secrets.sh --all
+
+  build-unsigned:
+    needs: test-core
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: android-actions/setup-android@v3
+      - name: Install SDK packages
+        run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "ndk;29.0.13846066"
+      - name: Build unsigned release
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleRelease -Pmcb.unsigned=true --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maxcloner-unsigned-apks
+          path: app/build/outputs/apk/release/*.apk

@@ -47,7 +47,11 @@ android {
 
     buildTypes {
         release {
-            signingConfig keystorePropertiesFile.exists() ? signingConfigs.release : signingConfigs.debug
+            // Release builds are ALWAYS signed with the production key (see docs/SIGNING_KEY_GUIDE_TH.md).
+            // There is deliberately no fallback to the debug key: see the guard at the end of this file.
+            // -Pmcb.unsigned=true builds an UNSIGNED release APK (no key involved) that you sign on your own
+            // computer with tools/sign-apk.sh, so the production key never has to be uploaded anywhere.
+            signingConfig project.hasProperty('mcb.unsigned') ? null : signingConfigs.release
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
@@ -118,4 +122,37 @@ dependencies {
     
     implementation 'androidx.work:work-runtime:2.7.1'
 
+}
+
+// ---------------------------------------------------------------------------------------------
+// Refuse to build a release that is not signed with the production key. A debug-signed "release"
+// could never be updated by a properly signed build later (users would lose all clones and data),
+// so failing loudly here is deliberate. Debug builds are not affected.
+// ---------------------------------------------------------------------------------------------
+gradle.taskGraph.whenReady { graph ->
+    boolean releaseRequested = graph.allTasks.any { t ->
+        t.project == project && (t.name ==~ /(?i)^(package|assemble|bundle|sign)[A-Za-z]*Release.*/)
+    }
+    if (!releaseRequested || project.hasProperty('mcb.unsigned')) return
+    def problems = []
+    if (!keystorePropertiesFile.exists()) {
+        problems << "keystore.properties not found (expected next to settings.gradle)"
+    } else {
+        ['storeFile', 'storePassword', 'keyAlias', 'keyPassword'].each { k ->
+            if (!keystoreProperties[k]?.toString()?.trim()) problems << "keystore.properties is missing '${k}'"
+        }
+        def sf = keystoreProperties['storeFile']
+        if (sf) {
+            def f = file(sf)
+            if (!f.isFile()) problems << "keystore file does not exist: ${sf}"
+            if (f.name == 'debug.keystore' || keystoreProperties['keyAlias'] == 'androiddebugkey') {
+                problems << "the Android debug keystore must never be used for a release"
+            }
+        }
+    }
+    if (!problems.isEmpty()) {
+        throw new GradleException("Release build refused:\n  - " + problems.join("\n  - ") +
+                "\nCreate a production key with tools/generate-release-key.sh and follow docs/SIGNING_KEY_GUIDE_TH.md." +
+                "\nUse assembleDebug for development builds.")
+    }
 }
