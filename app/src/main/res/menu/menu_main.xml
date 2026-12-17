@@ -19,6 +19,11 @@
             app:showAsAction="never" />
 
     <item
+            android:id="@+id/main_backup"
+            android:title="@string/bk_title"
+            app:showAsAction="never" />
+
+    <item
             android:id="@+id/main_export_log"
             android:title="@string/diag_export"
             app:showAsAction="never" />

@@ -11,6 +11,9 @@
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="29" />
 
+    <!-- Keeps a backup or restore running when the screen is closed, and keeps the CPU awake while it works. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application
         android:name=".app.App"
@@ -39,6 +42,10 @@
         </activity>
         <activity android:name=".view.list.ListActivity" />
         <activity android:name=".view.space.SpaceManagerActivity" />
+        <activity android:name=".view.backup.BackupActivity" />
+        <service
+            android:name=".backup.BackupService"
+            android:exported="false" />
 
         <activity
             android:name=".view.main.ShortcutActivity"

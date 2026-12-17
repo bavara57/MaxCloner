@@ -124,7 +124,7 @@ class FakeEngine(val root: File, val hostApps: MutableSet<String> = HashSet()) :
         alive()
         calls.add("uninstall:$pkg:$userId")
         installed.remove(pkg to userId)
-        listOf(Kind.DATA, Kind.DE, Kind.EXT).forEach { SpaceRestore.deleteTree(dir(pkg, userId, it)!!) }
+        listOf(Kind.DATA, Kind.DE, Kind.EXT).forEach { SpaceRestore.deleteTree(dir(pkg, userId, it)!!, JvmFsOps()) }
     }
 }
 

@@ -198,8 +198,8 @@ class SpaceRestore(
     }
 
     private fun deleteStage(txn: Txn) {
-        deleteTree(txn.internalStage)
-        txn.stageDir(true)?.let { deleteTree(it) }
+        deleteTree(txn.internalStage, fs)
+        txn.stageDir(true)?.let { deleteTree(it, fs) }
     }
 
     // ---------------------------------------------------------------- commit
@@ -231,14 +231,14 @@ class SpaceRestore(
             val rb = File(txn.rollbackRoot(kind)!!, ArchivePaths.kindPrefix(t, item.pkg, kind))
             if (live.exists()) {
                 rb.parentFile?.mkdirs()
-                move(txn, live, rb)
+                move(txn, live, rb, item.pkg, t)
             }
-            move(txn, staged, live)
+            move(txn, staged, live, item.pkg, t)
         }
     }
 
-    private fun move(txn: Txn, from: File, to: File) {
-        val op = txn.begin(Op(OpType.MOVE, from = from.absolutePath, to = to.absolutePath))
+    private fun move(txn: Txn, from: File, to: File, pkg: String, userId: Int) {
+        val op = txn.begin(Op(OpType.MOVE, pkg = pkg, userId = userId, from = from.absolutePath, to = to.absolutePath))
         if (!rename(from, to)) throw BackupException(ErrorCode.RESTORE_COMMIT_FAILED, "rename ${from.name} failed")
         txn.done(op)
     }
@@ -285,10 +285,15 @@ class SpaceRestore(
             when (j.state) {
                 TxnState.STAGING, TxnState.STAGED -> txn.deleteAll()
                 TxnState.COMMITTING -> {
-                    undo(txn)
-                    txn.journal.state = TxnState.ROLLED_BACK
-                    txn.save()
-                    txn.deleteAll()
+                    gate.enter(targetsOf(txn))
+                    try {
+                        undo(txn)
+                        txn.journal.state = TxnState.ROLLED_BACK
+                        txn.save()
+                        txn.deleteAll()
+                    } finally {
+                        gate.exit()
+                    }
                 }
                 TxnState.ROLLED_BACK -> txn.deleteAll()
                 TxnState.COMMITTED -> {}
@@ -313,7 +318,7 @@ class SpaceRestore(
         val txn = Txn(txnId)
         val j = txn.load()
         if (j.state != TxnState.COMMITTED) throw BackupException(ErrorCode.INVALID_ARGUMENT, "not a finished restore: ${j.state}")
-        val targets = gateTargets.ifEmpty { j.ops.filter { it.type == OpType.INSTALL }.map { it.userId!! to it.pkg!! } }
+        val targets = gateTargets.ifEmpty { targetsOf(txn) }
         gate.enter(targets)
         try {
             undo(txn)
@@ -334,6 +339,9 @@ class SpaceRestore(
     }
 
     // ---------------------------------------------------------------- journal and folders
+
+    private fun targetsOf(txn: Txn): List<Pair<Int, String>> =
+        txn.journal.ops.filter { it.pkg != null && it.userId != null }.map { it.userId!! to it.pkg!! }.distinct()
 
     private enum class OpType { INSTALL, MOVE }
 
@@ -437,18 +445,18 @@ class SpaceRestore(
         }
 
         fun deleteAll() {
-            deleteTree(base)
-            extBase?.let { deleteTree(it) }
+            deleteTree(base, fs)
+            extBase?.let { deleteTree(it, fs) }
         }
     }
 
     companion object {
         fun newTxnId(): String = "t" + System.currentTimeMillis().toString(36) + java.lang.Long.toString(java.util.Random().nextLong() ushr 40, 36)
 
-        /** Deletes a folder without ever following symlinks. */
-        fun deleteTree(f: File) {
-            if (!f.exists() && !java.nio.file.Files.isSymbolicLink(f.toPath())) return
-            if (f.isDirectory && !java.nio.file.Files.isSymbolicLink(f.toPath())) f.listFiles()?.forEach { deleteTree(it) }
+        /** Deletes a folder without ever following symlinks (uses [fs], so it also works on Android 5-7). */
+        fun deleteTree(f: File, fs: FsOps) {
+            val st = fs.lstat(f) ?: return
+            if (st.type == com.maxcloner.backup.io.EntryType.DIR) f.listFiles()?.forEach { deleteTree(it, fs) }
             f.delete()
         }
     }

@@ -86,6 +86,15 @@ class MainActivity : LoadingActivity() {
             
             checkVpnPermission()
 
+            // If a restore was cut short (crash, power loss), put the data back before the user opens a clone.
+            kotlin.concurrent.thread(name = "mcb-recover") {
+                try {
+                    top.niunaijun.blackboxa.backup.Jobs.recoverInterruptedRestore()
+                } catch (e: Throwable) {
+                    Log.e(TAG, "restore recovery failed: ${e.message}")
+                }
+            }
+
             try {
                 BlackBoxCore.get().onAfterMainActivityOnCreate(this)
             } catch (e: Exception) {
@@ -450,6 +459,9 @@ class MainActivity : LoadingActivity() {
                 }
                 R.id.main_spaces -> {
                     spaceResult.launch(SpaceManagerActivity.intent(this))
+                }
+                R.id.main_backup -> {
+                    startActivity(top.niunaijun.blackboxa.view.backup.BackupActivity.intent(this))
                 }
                 R.id.main_export_log -> {
                     diagnostics.export()
