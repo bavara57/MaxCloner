@@ -46,6 +46,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            // A test build must be able to sit next to the real MaxCloner on the same phone and must never be
+            // able to replace it (different package, so Android treats it as a separate app).
+            applicationIdSuffix ".test"
+            versionNameSuffix "-test"
+        }
         release {
             // Release builds are ALWAYS signed with the production key (see docs/SIGNING_KEY_GUIDE_TH.md).
             // There is deliberately no fallback to the debug key: see the guard at the end of this file.
