@@ -86,6 +86,21 @@ public class CopyExecutor implements Executor {
         if (option.isFlag(InstallOption.FLAG_SYSTEM)) {
             return result;
         }
+        if (option.isFlag(InstallOption.FLAG_SPLITS_DIR)) {
+            // Restore from a backup: use exactly the splits that were backed up, never the phone's own copy.
+            if (option.splitsDir != null) {
+                File[] files = new File(option.splitsDir).listFiles();
+                if (files != null) {
+                    java.util.Arrays.sort(files);
+                    for (File f : files) {
+                        if (f.isFile() && f.getName().endsWith(".apk")) {
+                            result.add(f.getAbsolutePath());
+                        }
+                    }
+                }
+            }
+            return result;
+        }
         try {
             ApplicationInfo hostInfo = BlackBoxCore.getPackageManager()
                     .getApplicationInfo(packageName, 0);

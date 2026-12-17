@@ -40,6 +40,13 @@ enum class ErrorCode(val code: String, val summary: String) {
     IO_ERROR("MCB-6003", "Storage read/write error"),
     SOURCE_CHANGED("MCB-6004", "A file kept changing while it was being read"),
     INVALID_ARGUMENT("MCB-6005", "Invalid argument"),
+
+    RESTORE_INSTALL_FAILED("MCB-7001", "An app could not be installed from the backup"),
+    RESTORE_COMMIT_FAILED("MCB-7002", "Restored data could not be put in place; nothing was changed"),
+    JOURNAL_INVALID("MCB-7003", "Restore journal is unreadable"),
+    ROLLBACK_FAILED("MCB-7004", "Rollback could not be completed fully"),
+    REPO_NOT_FOUND("MCB-7005", "No backup set found in this folder"),
+    REPO_ALREADY_EXISTS("MCB-7006", "This folder already holds a backup set"),
 }
 
 open class BackupException(

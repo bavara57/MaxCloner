@@ -10,7 +10,13 @@ public class InstallOption implements Parcelable {
 
     public static final int FLAG_URI_FILE = 1 << 3;
 
+    /** Restore from a backup: the split APKs come from this folder instead of from the phone's own copy of the app. */
+    public static final int FLAG_SPLITS_DIR = 1 << 4;
+
     public int flags = 0;
+
+    /** Only meaningful with {@link #FLAG_SPLITS_DIR}. May point to a folder with no APKs (an app without splits). */
+    public String splitsDir;
 
     public static InstallOption installBySystem() {
         InstallOption installOption = new InstallOption();
@@ -25,6 +31,14 @@ public class InstallOption implements Parcelable {
     }
 
 
+
+    /** Install a base APK taken from a backup; its split APKs (if any) are the *.apk files of [splitsDir]. */
+    public static InstallOption installFromBackup(String splitsDir) {
+        InstallOption installOption = new InstallOption();
+        installOption.flags = FLAG_STORAGE | FLAG_SPLITS_DIR;
+        installOption.splitsDir = splitsDir;
+        return installOption;
+    }
 
     public InstallOption makeUriFile() {
         this.flags |= FLAG_URI_FILE;
@@ -43,6 +57,7 @@ public class InstallOption implements Parcelable {
     @Override
     public void writeToParcel(Parcel dest, int flags) {
         dest.writeInt(this.flags);
+        dest.writeString(this.splitsDir);
     }
 
     public InstallOption() {
@@ -50,6 +65,7 @@ public class InstallOption implements Parcelable {
 
     protected InstallOption(Parcel in) {
         this.flags = in.readInt();
+        this.splitsDir = in.readString();
     }
 
     public static final Parcelable.Creator<InstallOption> CREATOR = new Parcelable.Creator<InstallOption>() {

@@ -1163,6 +1163,25 @@ public class BlackBoxCore extends ClientConfiguration {
         return getBPackageManager().installPackageAsUser(apk.getAbsolutePath(), InstallOption.installByStorage(), userId);
     }
 
+    /**
+     * Installs an app into a space from APK files that were taken out of a backup. Unlike the other overloads it
+     * never reads the phone's own copy of the app: the base APK and the splits come from the backup.
+     *
+     * @param splitsDir folder with the split APKs, or null/empty when the app has none
+     */
+    public InstallResult installPackageFromBackup(File baseApk, File splitsDir, int userId) {
+        try {
+            PackageInfo info = getPackageManager().getPackageArchiveInfo(baseApk.getAbsolutePath(), 0);
+            if (info != null && info.packageName.equals(getHostPkg())) {
+                return new InstallResult().installError("Cannot clone BlackBox app from within BlackBox. This would create infinite recursion and is not allowed for security reasons.");
+            }
+        } catch (Exception e) {
+            Slog.w(TAG, "Could not verify package info for APK: " + baseApk.getAbsolutePath());
+        }
+        return getBPackageManager().installPackageAsUser(baseApk.getAbsolutePath(),
+                InstallOption.installFromBackup(splitsDir == null ? null : splitsDir.getAbsolutePath()), userId);
+    }
+
     public InstallResult installPackageAsUser(Uri apk, int userId) {
         
         return getBPackageManager().installPackageAsUser(apk.toString(), InstallOption.installByStorage().makeUriFile(), userId);

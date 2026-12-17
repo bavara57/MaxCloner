@@ -404,6 +404,25 @@ public class BActivityManager extends BlackManager<IBActivityManagerService> {
         }
     }
 
+    /** Stops these packages in the space and keeps them from starting for leaseMs (renew it while working). */
+    public boolean freezePackages(int userId, String[] packages, long leaseMs) {
+        try {
+            getService().freezePackages(userId, packages, leaseMs);
+            return true;
+        } catch (Throwable e) {
+            Slog.w(TAG, "freezePackages failed: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public void thawPackages(int userId, String[] packages) {
+        try {
+            getService().thawPackages(userId, packages);
+        } catch (Throwable e) {
+            Slog.w(TAG, "thawPackages failed: " + e.getMessage());
+        }
+    }
+
     public RunningServiceInfo getRunningServices(String callerPackage, int userId) throws RemoteException {
         try {
             return getService().getRunningServices(callerPackage, userId);

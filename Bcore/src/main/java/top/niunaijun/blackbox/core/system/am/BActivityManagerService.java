@@ -168,6 +168,16 @@ public class BActivityManagerService extends IBActivityManagerService.Stub imple
     }
 
     @Override
+    public void freezePackages(int userId, String[] packages, long leaseMs) throws RemoteException {
+        BProcessManagerService.get().freezePackages(userId, packages, leaseMs);
+    }
+
+    @Override
+    public void thawPackages(int userId, String[] packages) throws RemoteException {
+        BProcessManagerService.get().thawPackages(userId, packages);
+    }
+
+    @Override
     public RunningAppProcessInfo getRunningAppProcesses(String callerPackage, int userId) throws RemoteException {
         ActivityManager manager = (ActivityManager)
                 BlackBoxCore.getContext().getSystemService(Context.ACTIVITY_SERVICE);

@@ -60,4 +60,8 @@ interface IBActivityManagerService {
     void getIntentSender(in IBinder target, String packageName, int uid, int userId);
     String getPackageForIntentSender(in IBinder target, int userId);
     int getUidForIntentSender(in IBinder target, int userId);
+
+    // Backup/restore: keep clone apps from starting while their files are copied or swapped.
+    void freezePackages(int userId, in String[] packages, long leaseMs);
+    void thawPackages(int userId, in String[] packages);
 }

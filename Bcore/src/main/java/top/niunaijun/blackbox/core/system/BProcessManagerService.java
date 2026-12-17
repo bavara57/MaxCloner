@@ -45,12 +45,33 @@ public class BProcessManagerService implements ISystemService {
     private final Map<Integer, Map<String, ProcessRecord>> mProcessMap = new HashMap<>();
     private final List<ProcessRecord> mPidsSelfLocked = new ArrayList<>();
     private final Object mProcessLock = new Object();
+    private final FreezeRegistry mFreeze = new FreezeRegistry();
 
     public static BProcessManagerService get() {
         return sBProcessManagerService;
     }
 
+    /**
+     * Backup/restore support: stops the given packages and refuses to start them until [thawPackages] or until
+     * the lease runs out. Callers renew the lease while they work.
+     */
+    public void freezePackages(int userId, String[] packages, long leaseMs) {
+        if (packages == null) return;
+        mFreeze.freeze(userId, packages, leaseMs);
+        for (String p : packages) {
+            if (p != null) killPackageAsUser(p, userId);
+        }
+    }
+
+    public void thawPackages(int userId, String[] packages) {
+        mFreeze.thaw(userId, packages);
+    }
+
     public ProcessRecord startProcessLocked(String packageName, String processName, int userId, int bpid, int callingPid) {
+        if (mFreeze.isFrozen(userId, packageName)) {
+            Slog.w(TAG, "Refusing to start " + packageName + " in space " + userId + ": a backup or restore is working on its files");
+            return null;
+        }
         ApplicationInfo info = BPackageManagerService.get().getApplicationInfo(packageName, 0, userId);
         if (info == null)
             return null;
