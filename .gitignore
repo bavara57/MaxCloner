@@ -31,3 +31,6 @@ KEYSTORE-PASSWORD.txt
 
 # deliverables are produced locally
 /dist/
+
+# Gradle build output of the pure-JVM backup module
+/backup-core/build/

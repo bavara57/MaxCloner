@@ -1,0 +1,39 @@
+// Pure Kotlin/JVM library: no Android dependency, so the whole backup format, crypto,
+// verification and restore-planning logic can be unit-tested on a plain JVM.
+// It must stay compatible with Android minSdk 21 at runtime (no java.nio.file in
+// the main code path except through the FsOps interface).
+plugins {
+    id 'java-library'
+    id 'org.jetbrains.kotlin.jvm'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}
+
+dependencies {
+    testImplementation libs.junit
+}
+
+tasks.withType(Test).configureEach {
+    // Streaming guarantees are tested under a deliberately small heap.
+    maxHeapSize = "96m"
+    // Non-ASCII (e.g. Thai) file names must round-trip: force a UTF-8 file-name encoding for the test JVM.
+    environment "LC_ALL", "C.UTF-8"
+    jvmArgs "-Dfile.encoding=UTF-8", "-Dsun.jnu.encoding=UTF-8"
+    // -Dmcb.generateGolden=true -Dmcb.goldenDir=<dir> regenerates the committed golden files (see GoldenFilesTest).
+    ["mcb.generateGolden", "mcb.goldenDir", "mcb.bigTestMiB"].each { k ->
+        if (System.getProperty(k) != null) systemProperty k, System.getProperty(k)
+    }
+    testLogging {
+        events "passed", "skipped", "failed"
+        exceptionFormat "full"
+    }
+}
