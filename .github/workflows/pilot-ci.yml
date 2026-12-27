@@ -28,7 +28,8 @@ jobs:
             sdkmanager_bin="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' | sort -V | tail -1)"
           fi
           test -x "$sdkmanager_bin"
-          "$sdkmanager_bin" --install "platforms;android-35" "build-tools;35.0.0" "ndk;29.0.13846066"
+          "$sdkmanager_bin" --install "platforms;android-35" "build-tools;35.0.0" "ndk;29.0.14206865"
+          test -f "$ANDROID_HOME/ndk/29.0.14206865/source.properties"
       - name: Compile side-by-side debug pilot
         run: |
           chmod +x gradlew

@@ -4,6 +4,7 @@ android {
     namespace 'top.niunaijun.blackbox'
 
     compileSdk rootProject.ext.compileSdkVersion
+    ndkVersion = rootProject.hasProperty("maxclonerPilot") ? "29.0.14206865" : "29.0.13846066"
 
 
     aidlPackagedList "android/app/IServiceConnection.aidl"
@@ -35,7 +36,6 @@ android {
         ndkBuild {
             path 'src/main/cpp/Android.mk'
         }
-        ndkVersion = "29.0.13846066"
     }
 
     compileOptions {

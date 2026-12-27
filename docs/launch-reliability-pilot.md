@@ -6,7 +6,7 @@ A source-code pilot based on the `maxcloner` branch (4.1.0). It is not a verifie
 The original launch failure was a missing host proxy provider response followed by dereferencing a null Bundle. The source declares all 50 proxy providers. The reason the Android runtime could not obtain a declared provider must still be established on the affected device. This pilot adds controlled failure handling and diagnostics, a host-only init call, PID acknowledgement, profile-specific process registry cleanup, and a separate resumed-activity marker. Virtual spaces are not equivalent to independent OS-user security boundaries; a process-index test is not a data-isolation test.
 
 ## Build
-Use a JDK 21, Android SDK 35 and NDK 29.0.13846066. Run:
+Use a JDK 21, Android SDK 35 and stable NDK 29.0.14206865 for the pilot (normal release retains the original NDK pin). Run:
 ```sh
 sh tools/tests/run-profile-index-test.sh
 ./gradlew :app:assembleDebug -PmaxclonerPilot --no-daemon
