@@ -100,7 +100,8 @@ public class ActivityStack {
 
         ResolveInfo resolveInfo = BPackageManagerService.get().resolveActivity(intent, GET_ACTIVITIES, resolvedType, userId);
         if (resolveInfo == null || resolveInfo.activityInfo == null) {
-            return 0;
+            Log.e(TAG, "MC_LAUNCH_NO_ACTIVITY profile=" + userId);
+            return -1;
         }
         Log.d(TAG, "startActivityLocked : " + resolveInfo.activityInfo);
         ActivityInfo activityInfo = resolveInfo.activityInfo;
@@ -312,12 +313,14 @@ public class ActivityStack {
             flags &= ~ActivityManagerCompat.START_FLAG_NATIVE_DEBUGGING;
             flags &= ~ActivityManagerCompat.START_FLAG_TRACK_ALLOCATION;
 
-            BRIActivityManager.get(BRActivityManagerNative.get().getDefault()).startActivity(appThread, BlackBoxCore.getHostPkg(), intent,
-                    resolvedType, resultTo, resultWho, requestCode, flags, null, options);
+            Integer result = BRIActivityManager.get(BRActivityManagerNative.get().getDefault())
+                    .startActivity(appThread, BlackBoxCore.getHostPkg(), intent,
+                            resolvedType, resultTo, resultWho, requestCode, flags, null, options);
+            return result == null ? -1 : result;
         } catch (Throwable e) {
-            e.printStackTrace();
+            Log.e(TAG, "MC_ACTIVITY_START_FAILED", e);
+            return -1;
         }
-        return 0;
     }
 
     private ActivityRecord getTopActivityRecord() {
@@ -477,7 +480,9 @@ public class ActivityStack {
             if (activityRecord == null) {
                 return;
             }
-            Log.d(TAG, "onActivityResumed : " + activityRecord.component.toString());
+            // Lifecycle evidence only, not proof of login or successful video playback.
+            Log.i(TAG, "MC_ACTIVITY_RESUMED profile=" + userId
+                    + " package=" + activityRecord.info.packageName);
             activityRecord.task.removeActivity(activityRecord);
             activityRecord.task.addTopActivity(activityRecord);
         }

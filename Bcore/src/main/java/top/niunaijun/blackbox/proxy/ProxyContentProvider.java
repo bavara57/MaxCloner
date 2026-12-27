@@ -5,6 +5,8 @@ import android.content.ContentValues;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Binder;
+import android.os.Process;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -18,19 +20,24 @@ import top.niunaijun.blackbox.utils.compat.BundleCompat;
 public class ProxyContentProvider extends ContentProvider {
     @Override
     public boolean onCreate() {
-        return false;
+        return true;
     }
 
     @Nullable
     @Override
     public Bundle call(@NonNull String method, @Nullable String arg, @Nullable Bundle extras) {
         if (method.equals("_Black_|_init_process_")) {
-            assert extras != null;
+            if (Binder.getCallingUid() != Process.myUid()) {
+                throw new SecurityException("Process initialization is host-only");
+            }
+            if (extras == null) return null;
             extras.setClassLoader(AppConfig.class.getClassLoader());
             AppConfig appConfig = extras.getParcelable(AppConfig.KEY);
+            if (appConfig == null) return null;
             BlackBoxCore.currentActivityThread().initProcess(appConfig);
 
             Bundle bundle = new Bundle();
+            bundle.putInt("maxcloner.client_pid", Process.myPid());
             BundleCompat.putBinder(bundle, "_Black_|_client_", BlackBoxCore.currentActivityThread());
             return bundle;
         }

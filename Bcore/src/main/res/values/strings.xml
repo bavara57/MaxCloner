@@ -2,4 +2,6 @@
 <resources>
     <string name="black_box_service_name">:black</string>
     <string name="app_icon">default icon</string>
+    <string name="mc_launch_failed">Could not open this profile. No account-data deletion was requested. Check the launch diagnostic.</string>
+    <string name="mc_launch_unconfirmed">Profile opening was not confirmed. Check the diagnostic and try again.</string>
 </resources>

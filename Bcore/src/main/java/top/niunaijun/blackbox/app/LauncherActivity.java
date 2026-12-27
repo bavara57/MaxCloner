@@ -6,6 +6,8 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 
 import androidx.annotation.Nullable;
 
@@ -15,6 +17,7 @@ import top.niunaijun.blackbox.utils.Slog;
 import android.util.Log;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Toast;
 import android.view.animation.OvershootInterpolator;
 
 
@@ -25,20 +28,34 @@ public class LauncherActivity extends Activity {
     public static final String KEY_PKG = "launch_pkg";
     public static final String KEY_USER_ID = "launch_user_id";
     private boolean isRunning = false;
+    private final Handler launchHandler = new Handler(Looper.getMainLooper());
+    private static final long LAUNCH_WAIT_MS = 15000L;
 
     public static void launch(Intent intent, int userId) {
+        requestLaunch(intent, userId);
+    }
+
+    public static boolean requestLaunch(Intent intent, int userId) {
         try {
+            if (intent == null) return false;
+            String packageName = intent.getPackage();
+            if (packageName == null && intent.getComponent() != null) {
+                packageName = intent.getComponent().getPackageName();
+            }
+            if (packageName == null) return false;
             Intent splash = new Intent();
             splash.setClass(BlackBoxCore.getContext(), LauncherActivity.class);
             
             splash.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             splash.putExtra(LauncherActivity.KEY_INTENT, intent);
-            splash.putExtra(LauncherActivity.KEY_PKG, intent.getPackage());
+            splash.putExtra(LauncherActivity.KEY_PKG, packageName);
             splash.putExtra(LauncherActivity.KEY_USER_ID, userId);
             BlackBoxCore.getContext().startActivity(splash);
-            Slog.d(TAG, "LauncherActivity.launch() called for package: " + intent.getPackage());
+            Slog.d(TAG, "MC_LAUNCH_REQUESTED profile=" + userId);
+            return true;
         } catch (Exception e) {
             Slog.e(TAG, "Error in LauncherActivity.launch()", e);
+            return false;
         }
     }
 
@@ -176,29 +193,39 @@ public class LauncherActivity extends Activity {
     private void launchAppAsync(final Intent launchIntent, final int userId) {
         new Thread(() -> {
             try {
-                Slog.d(TAG, "Starting app launch in background thread");
-                
-                
-                Thread.sleep(100);
-                
-                
-                BlackBoxCore.getBActivityManager().startActivity(launchIntent, userId);
-                
-                Slog.d(TAG, "App launch initiated successfully");
-            } catch (Exception e) {
-                Slog.e(TAG, "Error launching app", e);
-                
-                
-                runOnUiThread(() -> {
-                    try {
-                        
-                        Slog.e(TAG, "Failed to launch app: " + e.getMessage());
-                    } catch (Exception uiException) {
-                        Slog.e(TAG, "Error showing error message", uiException);
-                    }
-                });
+                if (BlackBoxCore.getBActivityManager().requestStartActivity(launchIntent, userId)) {
+                    Slog.d(TAG, "MC_LAUNCH_ACCEPTED profile=" + userId + " (UI not yet verified)");
+                    launchHandler.postDelayed(() -> {
+                        if (!isFinishing() && !isDestroyed() && !isRunning && hasWindowFocus()) {
+                            Slog.w(TAG, "MC_LAUNCH_UNCONFIRMED profile=" + userId);
+                            Toast.makeText(this, R.string.mc_launch_unconfirmed, Toast.LENGTH_LONG).show();
+                            finish();
+                        }
+                    }, LAUNCH_WAIT_MS);
+                } else {
+                    showLaunchFailure(userId);
+                }
+            } catch (RuntimeException e) {
+                Slog.e(TAG, "MC_LAUNCH_FAILED profile=" + userId, e);
+                showLaunchFailure(userId);
             }
         }, "AppLaunchThread").start();
+    }
+
+    private void showLaunchFailure(int userId) {
+        Slog.e(TAG, "MC_LAUNCH_FAILED profile=" + userId);
+        runOnUiThread(() -> {
+            if (!isFinishing() && !isDestroyed()) {
+                Toast.makeText(this, R.string.mc_launch_failed, Toast.LENGTH_LONG).show();
+                finish();
+            }
+        });
+    }
+
+    @Override
+    protected void onDestroy() {
+        launchHandler.removeCallbacksAndMessages(null);
+        super.onDestroy();
     }
 
     @Override

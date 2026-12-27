@@ -1020,11 +1020,14 @@ public class BlackBoxCore extends ClientConfiguration {
     }
 
     public void startActivity(Intent intent, int userId) {
+        requestStartActivity(intent, userId);
+    }
+
+    private boolean requestStartActivity(Intent intent, int userId) {
         if (mClientConfiguration.isEnableLauncherActivity()) {
-            LauncherActivity.launch(intent, userId);
-        } else {
-            getBActivityManager().startActivity(intent, userId);
+            return LauncherActivity.requestLaunch(intent, userId);
         }
+        return getBActivityManager().requestStartActivity(intent, userId);
     }
 
     public static BJobManager getBJobManager() {
@@ -1119,8 +1122,8 @@ public class BlackBoxCore extends ClientConfiguration {
         if (launchIntentForPackage == null) {
             return false;
         }
-        startActivity(launchIntentForPackage, userId);
-        return true;
+        // This reports request acceptance only. Activity/interaction are separate checks.
+        return requestStartActivity(launchIntentForPackage, userId);
     }
     public boolean isInstalled(String packageName, int userId) {
         return getBPackageManager().isInstalled(packageName, userId);

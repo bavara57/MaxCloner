@@ -336,7 +336,10 @@ public class BActivityManagerService extends IBActivityManagerService.Stub imple
     public void startActivity(Intent intent, int userId) {
         UserSpace userSpace = getOrCreateSpaceLocked(userId);
         synchronized (userSpace.mStack) {
-            userSpace.mStack.startActivityLocked(userId, intent, null, null, null, -1, -1, null);
+            int status = userSpace.mStack.startActivityLocked(userId, intent, null, null, null, -1, -1, null);
+            if (status < 0) {
+                throw new IllegalStateException("MC_LAUNCH_REJECTED profile=" + userId + " status=" + status);
+            }
         }
     }
 

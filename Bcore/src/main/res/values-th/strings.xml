@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mc_launch_failed">เปิดโปรไฟล์นี้ไม่สำเร็จ กรุณาตรวจสอบรายงานปัญหา ระบบไม่ได้สั่งลบข้อมูลบัญชี</string>
+    <string name="mc_launch_unconfirmed">ยังยืนยันไม่ได้ว่าเปิดโปรไฟล์สำเร็จ กรุณาตรวจสอบรายงานปัญหาแล้วลองอีกครั้ง</string>
+</resources>

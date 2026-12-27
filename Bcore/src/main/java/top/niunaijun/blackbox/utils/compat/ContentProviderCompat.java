@@ -18,7 +18,7 @@ public class ContentProviderCompat {
         ContentProviderClient client = acquireContentProviderClientRetry(context, uri, retryCount);
         try {
             if (client == null) {
-                throw new IllegalAccessException();
+                throw new IllegalAccessException("Provider unavailable: " + uri.getAuthority());
             }
             return client.call(method, arg, extras);
         } catch (RemoteException e) {

@@ -85,6 +85,11 @@ public class BActivityManager extends BlackManager<IBActivityManagerService> {
     }
 
     public void startActivity(Intent intent, int userId) {
+        requestStartActivity(intent, userId);
+    }
+
+    /** True means the service accepted the request, not that the UI rendered. */
+    public boolean requestStartActivity(Intent intent, int userId) {
         int retryCount = 0;
         final int maxRetries = 3;
         
@@ -93,7 +98,7 @@ public class BActivityManager extends BlackManager<IBActivityManagerService> {
                 IBActivityManagerService service = getService();
                 if (service != null) {
                     service.startActivity(intent, userId);
-                    return; 
+                    return true;
                 } else {
                     Slog.w(TAG, "ActivityManager service is null, retry " + (retryCount + 1) + "/" + maxRetries);
                     
@@ -123,7 +128,8 @@ public class BActivityManager extends BlackManager<IBActivityManagerService> {
             retryCount++;
         }
         
-        Slog.e(TAG, "Failed to start activity after " + maxRetries + " retries");
+        Slog.e(TAG, "MC_LAUNCH_REJECTED profile=" + userId);
+        return false;
     }
 
     public int startActivityAms(int userId, Intent intent, String resolvedType, IBinder resultTo, String resultWho, int requestCode, int flags, Bundle options) {

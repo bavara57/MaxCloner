@@ -46,6 +46,14 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Optional side-by-side test install. Never replace an installed release.
+            if (project.hasProperty("maxclonerPilot")) {
+                applicationIdSuffix ".pilot"
+                versionNameSuffix "-pilot"
+                resValue "string", "app_name", "MaxCloner Pilot"
+            }
+        }
         release {
             signingConfig keystorePropertiesFile.exists() ? signingConfigs.release : signingConfigs.debug
             minifyEnabled true
