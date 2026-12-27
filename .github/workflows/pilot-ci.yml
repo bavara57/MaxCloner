@@ -20,9 +20,15 @@ jobs:
           java-version: '21'
       - name: Profile registry regression tests
         run: sh tools/tests/run-profile-index-test.sh
-      - uses: android-actions/setup-android@v3
       - name: Install Android toolchain
-        run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "ndk;29.0.13846066"
+        run: |
+          set -e
+          sdkmanager_bin="$(command -v sdkmanager || true)"
+          if [ -z "$sdkmanager_bin" ]; then
+            sdkmanager_bin="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' | sort -V | tail -1)"
+          fi
+          test -x "$sdkmanager_bin"
+          "$sdkmanager_bin" --install "platforms;android-35" "build-tools;35.0.0" "ndk;29.0.13846066"
       - name: Compile side-by-side debug pilot
         run: |
           chmod +x gradlew
